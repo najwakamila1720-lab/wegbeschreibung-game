@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wegbeschreibung &amp; Präpositionen</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: rgba(37, 99, 235, 0.25);
+    }
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background: #cbd5e1;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      position: relative;
+      z-index: 30;
+      background: #1e3a8a;
+      color: #ffffff;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    }
+    header h1 { font-size: 1.05rem; font-weight: 800; }
+    .header-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .btn-top {
+      position: relative;
+      z-index: 35;
+      touch-action: manipulation;
+      background: #facc15;
+      color: #0f172a;
+      border: none;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .btn-route { background: #38bdf8; color: #0f172a; }
+    .btn-mode { background: #f1f5f9; color: #0f172a; }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 8px;
+    }
+    .container.split-row {
+      flex-direction: row;
+      align-items: flex-start;
+    }
+
+    .map-box {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      background: #dcfce7;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2.5px solid #64748b;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .container.split-row .map-box {
+      flex: 1.45;
+      width: auto;
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      pointer-events: none;
+    }
+    #player { transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .quiz-card {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+      border: 2.5px solid #94a3b8;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .container.split-row .quiz-card {
+      flex: 1;
+      width: auto;
+    }
+
+    .top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.95rem;
+      color: #334155;
+      font-weight: 800;
+    }
+    .route-banner {
+      background: #fef08a;
+      color: #713f12;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      border: 1.5px solid #eab308;
+    }
+    .story-cue {
+      background: #eff6ff;
+      color: #1e3a8a;
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 1rem;
+      line-height: 1.45;
+      border-left: 5px solid #2563eb;
+    }
+    .question-text {
+      font-size: 1.32rem;
+      font-weight: 800;
+      line-height: 1.45;
+      color: #0f172a;
+      padding: 4px 0;
+    }
+    .blank {
+      display: inline-block;
+      min-width: 86px;
+      border-bottom: 3.5px dashed #2563eb;
+      color: #1d4ed8;
+      text-align: center;
+      padding: 0 8px;
+      font-weight: 900;
+    }
+
+    .options {
+      position: relative;
+      z-index: 25;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .opt-btn {
+      position: relative;
+      z-index: 25;
+      touch-action: manipulation;
+      padding: 16px 10px;
+      border: 2.5px solid #475569;
+      background: #f8fafc;
+      border-radius: 12px;
+      font-size: 1.12rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+      color: #0f172a;
+      min-height: 56px;
+    }
+    .opt-btn:hover { background: #e0e7ff; border-color: #4f46e5; }
+    .opt-btn:active { transform: scale(0.97); background: #dbeafe; }
+    .opt-btn.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .opt-btn.wrong { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+    .opt-btn:disabled { cursor: default; }
+
+    .feedback-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 1rem;
+      display: none;
+      line-height: 1.45;
+    }
+    .feedback-box.ok { background: #dcfce7; color: #14532d; border: 2px solid #22c55e; }
+    .feedback-box.err { background: #fee2e2; color: #7f1d1d; border: 2px solid #ef4444; }
+    .btn-next {
+      position: relative;
+      z-index: 25;
+      touch-action: manipulation;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 15px;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 1.08rem;
+      display: none;
+      width: 100%;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+    .modal {
+      background: #ffffff;
+      max-width: 560px;
+      width: 100%;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .modal h2 { color: #1e3a8a; font-size: 1.25rem; margin-bottom: 8px; }
+    .modal p { font-size: 0.98rem; line-height: 1.5; margin-bottom: 10px; color: #334155; }
+    .route-list {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+    .btn-start {
+      touch-action: manipulation;
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      padding: 14px;
+      width: 100%;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    @media (orientation: landscape) and (max-height: 560px) {
+      header { padding: 6px 12px; }
+      .container {
+        flex-direction: row;
+        align-items: flex-start;
+      }
+      .map-box { flex: 1.45; width: auto; }
+      .quiz-card { flex: 1; width: auto; padding: 12px; gap: 7px; }
+      .question-text { font-size: 1.12rem; }
+      .opt-btn { padding: 10px 8px; font-size: 0.98rem; min-height: 46px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🗺️ Wegbeschreibung &amp; Präpositionen</h1>
+  <div class="header-actions">
+    <button type="button" class="btn-top btn-mode" id="layoutBtn">↔️ Layout</button>
+    <button type="button" class="btn-top btn-route" id="routeBtn">📍 Weg</button>
+    <button type="button" class="btn-top" id="fsBtn">⛶ Vollbild</button>
+  </div>
+</header>
+
+<div class="modal-overlay" id="routeModal">
+  <div class="modal">
+    <h2>🎯 Unser Ziel: Das Café</h2>
+    <p>Wir gehen zusammen durch die Stadt zum <b>Café</b>. Hier ist unsere Route:</p>
+    <div class="route-list">
+      1️⃣ <b>Start:</b> Wir kommen aus dem <b>Kaufhaus</b>.<br>
+      2️⃣ Wir gehen zur <b>Kreuzung</b> und rechts in die <b>Wilhelmstraße</b>.<br>
+      3️⃣ Wir gehen am <b>Blumenladen</b> und an der <b>Bäckerei</b> vorbei zum <b>Rathausplatz</b>.<br>
+      4️⃣ Wir gehen nach unten zum <b>Supermarkt</b> und zur <b>Post</b>.<br>
+      5️⃣ Wir gehen an der <b>Bank</b> vorbei bis zur <b>Kreuzung</b> am <b>Park</b>.<br>
+      6️⃣ Wir gehen geradeaus <b>durch den Park</b>.<br>
+      🏁 <b>Ziel:</b> Das <b>Café</b> gegenüber vom <b>Supermarkt</b>!
+    </div>
+    <p style="font-size:0.9rem; color:#475569;">💡 <i>Rechts auf der Karte findest du eine Übersicht zu den <b>Präpositionen</b>.</i></p>
+    <button type="button" class="btn-start" id="startBtn">Los geht’s! 🚶➡️</button>
+  </div>
+</div>
+
+<div class="container" id="mainContainer">
+  <div class="map-box">
+    <svg viewBox="0 0 1000 500" id="cityMap">
+      <rect width="1000" height="500" fill="#dcfce7" />
+
+      <line x1="55" y1="132" x2="725" y2="132" stroke="#94a3b8" stroke-width="38" stroke-linecap="round" />
+      <line x1="55" y1="350" x2="480" y2="350" stroke="#94a3b8" stroke-width="38" stroke-linecap="round" />
+      <line x1="210" y1="58" x2="210" y2="445" stroke="#94a3b8" stroke-width="38" stroke-linecap="round" />
+      <line x1="480" y1="58" x2="480" y2="445" stroke="#94a3b8" stroke-width="38" stroke-linecap="round" />
+      <line x1="725" y1="58" x2="725" y2="445" stroke="#94a3b8" stroke-width="38" stroke-linecap="round" />
+
+      <rect x="512" y="280" width="180" height="140" rx="18" fill="#86efac" stroke="#16a34a" stroke-width="3.5" />
+      <line x1="480" y1="350" x2="725" y2="350" stroke="#fef08a" stroke-width="22" />
+      <line x1="480" y1="350" x2="725" y2="350" stroke="#ca8a04" stroke-width="3" stroke-dasharray="9,6" />
+      <text x="602" y="313" text-anchor="middle" font-size="16" font-weight="bold" fill="#14532d">🌳 PARK (der)</text>
+      <text x="602" y="398" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#166534">← durch den Park →</text>
+
+      <line x1="55" y1="132" x2="725" y2="132" stroke="#f8fafc" stroke-width="2.5" stroke-dasharray="11,11" />
+      <line x1="210" y1="58" x2="210" y2="445" stroke="#f8fafc" stroke-width="2.5" stroke-dasharray="11,11" />
+      <line x1="480" y1="58" x2="480" y2="445" stroke="#f8fafc" stroke-width="2.5" stroke-dasharray="11,11" />
+      <line x1="725" y1="58" x2="725" y2="445" stroke="#f8fafc" stroke-width="2.5" stroke-dasharray="11,11" />
+      <text x="345" y="137" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">WILHELMSTRASSE (die)</text>
+
+      <circle cx="210" cy="132" r="20" fill="#fef08a" opacity="0.95" />
+      <text x="135" y="104" font-size="12.5" font-weight="bold" fill="#854d0e">KREUZUNG (die)</text>
+      <circle cx="480" cy="350" r="17" fill="#fef08a" opacity="0.95" />
+
+      <rect x="42" y="392" width="132" height="70" rx="10" fill="#cbd5e1" stroke="#334155" stroke-width="2.5" />
+      <text x="108" y="422" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">🚆 BAHNHOF</text>
+      <text x="108" y="442" text-anchor="middle" font-size="11.5" fill="#334155">(der)</text>
+
+      <rect x="58" y="218" width="124" height="78" rx="10" fill="#bfdbfe" stroke="#2563eb" stroke-width="3" />
+      <text x="120" y="246" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">🚩 START:</text>
+      <text x="120" y="265" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">🏬 KAUFHAUS</text>
+      <text x="120" y="283" text-anchor="middle" font-size="11" fill="#1e40af">(das)</text>
+
+      <rect x="242" y="40" width="104" height="56" rx="8" fill="#fbcfe8" stroke="#db2777" stroke-width="2.5" />
+      <text x="294" y="65" text-anchor="middle" font-size="12" font-weight="bold" fill="#831843">💐 BLUMENLADEN</text>
+      <text x="294" y="82" text-anchor="middle" font-size="11" fill="#9d174d">(der)</text>
+
+      <rect x="354" y="40" width="102" height="56" rx="8" fill="#fde68a" stroke="#d97706" stroke-width="2.5" />
+      <text x="405" y="65" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#78350f">🥐 BÄCKEREI</text>
+      <text x="405" y="82" text-anchor="middle" font-size="11" fill="#92400e">(die)</text>
+
+      <rect x="512" y="34" width="185" height="64" rx="10" fill="#e2e8f0" stroke="#64748b" stroke-width="2.5" />
+      <text x="604" y="57" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">🏛️ RATHAUSPLATZ (der)</text>
+      <rect x="558" y="66" width="94" height="25" rx="5" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2" />
+      <text x="605" y="83" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#312e81">🏢 Rathaus (das)</text>
+
+      <rect x="272" y="170" width="150" height="50" rx="8" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5" />
+      <text x="347" y="200" text-anchor="middle" font-size="13" font-weight="bold" fill="#713f12">📮 POST (die)</text>
+
+      <rect x="272" y="230" width="150" height="56" rx="8" fill="#fecaca" stroke="#dc2626" stroke-width="2.5" />
+      <text x="347" y="256" text-anchor="middle" font-size="13" font-weight="bold" fill="#7f1d1d">🛒 SUPERMARKT</text>
+      <text x="347" y="274" text-anchor="middle" font-size="11" fill="#991b1b">(der)</text>
+
+      <rect x="605" y="176" width="92" height="58" rx="8" fill="#ddd6fe" stroke="#7c3aed" stroke-width="2.5" />
+      <text x="651" y="203" text-anchor="middle" font-size="13" font-weight="bold" fill="#4c1d95">🏦 BANK</text>
+      <text x="651" y="221" text-anchor="middle" font-size="11" fill="#5b21b6">(die)</text>
+
+      <rect x="535" y="430" width="145" height="54" rx="8" fill="#fecaca" stroke="#dc2626" stroke-width="2.5" />
+      <text x="607" y="455" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#7f1d1d">🛒 SUPERMARKT</text>
+      <text x="607" y="472" text-anchor="middle" font-size="11" fill="#991b1b">(der)</text>
+
+      <rect x="756" y="12" width="232" height="476" rx="14" fill="#ffffff" stroke="#1e3a8a" stroke-width="3" />
+      <rect x="756" y="12" width="232" height="42" rx="12" fill="#1e3a8a" />
+      <text x="872" y="38" text-anchor="middle" font-size="14.5" font-weight="bold" fill="#ffffff">📌 PRÄPOSITIONEN</text>
+
+      <text x="770" y="74" font-size="13.5" font-weight="bold" fill="#1d4ed8">1. Wo? + Dativ</text>
+      <text x="770" y="96" font-size="13" fill="#0f172a">• <tspan font-weight="bold">an</tspan> der Kreuzung</text>
+      <text x="770" y="118" font-size="13" fill="#0f172a">• <tspan font-weight="bold">neben</tspan> dem Laden</text>
+      <text x="770" y="140" font-size="13" fill="#0f172a">• <tspan font-weight="bold">in</tspan> der Straße</text>
+      <text x="770" y="162" font-size="13" fill="#0f172a">• <tspan font-weight="bold">auf</tspan> dem Platz</text>
+      <text x="770" y="184" font-size="13" fill="#0f172a">• <tspan font-weight="bold">hinter</tspan> dem Markt</text>
+
+      <line x1="770" y1="198" x2="974" y2="198" stroke="#cbd5e1" stroke-width="1.8" />
+
+      <text x="770" y="219" font-size="13.5" font-weight="bold" fill="#15803d">2. Der Weg</text>
+      <text x="770" y="241" font-size="12.8" fill="#0f172a">• <tspan font-weight="bold">aus</tspan> + Dativ</text>
+      <text x="770" y="263" font-size="12.8" fill="#0f172a">• <tspan font-weight="bold">an ... vorbei</tspan> + Dativ</text>
+      <text x="770" y="285" font-size="12.8" fill="#0f172a">• <tspan font-weight="bold">bis zu</tspan> + Dativ</text>
+      <text x="770" y="307" font-size="12.8" fill="#0f172a">• <tspan font-weight="bold">gegenüber von</tspan> + Dativ</text>
+      <text x="770" y="329" font-size="12.8" fill="#b91c1c">• <tspan font-weight="bold">durch</tspan> + Akkusativ</text>
+
+      <line x1="770" y1="343" x2="974" y2="343" stroke="#cbd5e1" stroke-width="1.8" />
+
+      <text x="770" y="364" font-size="13.5" font-weight="bold" fill="#7c2d12">3. Artikel (Dativ)</text>
+      <text x="770" y="386" font-size="13" fill="#0f172a">• der / das → <tspan font-weight="bold" fill="#1d4ed8">dem</tspan></text>
+      <text x="770" y="407" font-size="13" fill="#0f172a">• die → <tspan font-weight="bold" fill="#1d4ed8">der</tspan></text>
+      <text x="770" y="428" font-size="13" fill="#0f172a">• zu + der = <tspan font-weight="bold" fill="#1d4ed8">zur</tspan></text>
+      <text x="770" y="448" font-size="13" fill="#0f172a">• von + dem = <tspan font-weight="bold" fill="#1d4ed8">vom</tspan></text>
+
+      <rect x="756" y="454" width="232" height="34" rx="9" fill="#bbf7d0" stroke="#16a34a" stroke-width="2.5" />
+      <text x="872" y="476" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#14532d">🏁 ZIEL: ☕ CAFÉ</text>
+
+      <polyline id="trailLine" points="120,257" fill="none" stroke="#f59e0b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+
+      <g id="player" transform="translate(120, 257)">
+        <circle cx="0" cy="0" r="18" fill="#ef4444" stroke="white" stroke-width="3.5" />
+        <text x="0" y="6" text-anchor="middle" font-size="18">🚶</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="quiz-card">
+    <div class="top-meta">
+      <span id="stepLabel">Schritt 1 / 10</span>
+      <span id="scoreLabel">Punkte: 0</span>
+    </div>
+
+    <div class="route-banner" id="routeBanner">🎯 Ziel: Das Café gegenüber vom Supermarkt</div>
+    <div class="story-cue" id="storyCue"></div>
+    <div class="question-text" id="questionText"></div>
+    <div class="options" id="optionsContainer"></div>
+
+    <div class="feedback-box" id="feedbackBox"></div>
+    <button type="button" class="btn-next" id="nextBtn">Weiter ➡️</button>
+  </div>
+</div>
+
+<script>
+  const steps = [
+    {
+      banner: "🎯 Weg: Vom Kaufhaus → zum Café (Ziel)",
+      cue: "📍 <b>Schritt 1:</b> Du kommst aus dem <b>Kaufhaus</b> auf die Straße.",
+      q: "Wenn Sie <span class='blank'>____</span> dem Kaufhaus kommen, müssen Sie nach links gehen.",
+      opts: ["in", "aus", "auf"],
+      ans: "aus",
+      exp: "<b>Richtig!</b> „Aus dem Kaufhaus“ = <b>aus + Dativ</b> (das Kaufhaus → dem Kaufhaus).",
+      x: 210, y: 257
+    },
+    {
+      banner: "🎯 Nächster Punkt: Die Kreuzung",
+      cue: "📍 <b>Schritt 2:</b> Du gehst geradeaus bis zur <b>Kreuzung</b>.",
+      q: "<span class='blank'>____</span> der Kreuzung gehen Sie nach rechts.",
+      opts: ["Durch", "Aus", "An"],
+      ans: "An",
+      exp: "<b>Super!</b> „An der Kreuzung“ = <b>an + Dativ</b> (die Kreuzung → der Kreuzung).",
+      x: 210, y: 132
+    },
+    {
+      banner: "🎯 Nächster Punkt: Die Wilhelmstraße",
+      cue: "📍 <b>Schritt 3:</b> Du gehst rechts in die <b>Wilhelmstraße</b>.",
+      q: "<span class='blank'>____</span> der Wilhelmstraße gibt es viele Geschäfte.",
+      opts: ["In", "Auf", "Neben"],
+      ans: "In",
+      exp: "<b>Genau!</b> „In der Wilhelmstraße“ = <b>in + Dativ</b> (die Straße → der Straße).",
+      x: 294, y: 132
+    },
+    {
+      banner: "🎯 Nächster Punkt: Blumenladen & Bäckerei",
+      cue: "📍 <b>Schritt 4:</b> Links ist der <b>Blumenladen</b> und daneben ist die <b>Bäckerei</b>.",
+      q: "<span class='blank'>____</span> dem Blumenladen ist eine Bäckerei. Gehen Sie dort rechts.",
+      opts: ["Hinter", "Neben", "Aus"],
+      ans: "Neben",
+      exp: "<b>Richtig!</b> „Neben dem Blumenladen“ = <b>neben + Dativ</b> (der Blumenladen → dem Blumenladen).",
+      x: 405, y: 132
+    },
+    {
+      banner: "🎯 Nächster Punkt: Der Rathausplatz",
+      cue: "📍 <b>Schritt 5:</b> Vor dir ist der <b>Rathausplatz</b> mit dem <b>Rathaus</b>.",
+      q: "<span class='blank'>____</span> dem Rathausplatz ist das Rathaus.",
+      opts: ["In", "Aus", "Auf"],
+      ans: "Auf",
+      exp: "<b>Gut gemacht!</b> „Auf dem Rathausplatz“ = <b>auf + Dativ</b> (der Platz → dem Platz).",
+      x: 480, y: 132
+    },
+    {
+      banner: "🎯 Nächster Punkt: Supermarkt & Post",
+      cue: "📍 <b>Schritt 6:</b> Du gehst nach unten; hinter dem <b>Supermarkt</b> ist die <b>Post</b>.",
+      q: "<span class='blank'>____</span> dem Supermarkt ist die Post.",
+      opts: ["Hinter", "Auf", "Aus"],
+      ans: "Hinter",
+      exp: "<b>Richtig!</b> „Hinter dem Supermarkt“ = <b>hinter + Dativ</b> (der Supermarkt → dem Supermarkt).",
+      x: 480, y: 205
+    },
+    {
+      banner: "🎯 Nächster Punkt: Die Bank",
+      cue: "📍 <b>Schritt 7:</b> Du gehst rechts weiter und an der <b>Bank</b> vorbei.",
+      q: "Geh <span class='blank'>____</span> der Bank <span class='blank'>____</span>.",
+      opts: ["durch", "an ... vorbei", "gegenüber vom"],
+      ans: "an ... vorbei",
+      exp: "<b>Klasse!</b> „An der Bank vorbei“ = <b>an ... vorbei + Dativ</b> (die Bank → der Bank).",
+      x: 725, y: 205
+    },
+    {
+      banner: "🎯 Nächster Punkt: Bis zur Kreuzung am Park",
+      cue: "📍 <b>Schritt 8:</b> Du gehst bis zur <b>Kreuzung</b>. Dort fängt der <b>Park</b> an.",
+      q: "Geh dann <span class='blank'>____</span> Kreuzung und dort links. Da beginnt der Park.",
+      opts: ["durch", "aus", "bis zur"],
+      ans: "bis zur",
+      exp: "<b>Richtig!</b> „Bis zur Kreuzung“ = <b>bis zu + Dativ</b> (zu + der Kreuzung = zur Kreuzung).",
+      x: 480, y: 350
+    },
+    {
+      banner: "🎯 Nächster Punkt: Durch den Park",
+      cue: "📍 <b>Schritt 9:</b> Jetzt gehst du geradeaus <b>durch den Park</b>.",
+      q: "Geh <span class='blank'>____</span> den Park. Dann siehst du einen Supermarkt.",
+      opts: ["bis zur", "durch", "an ... vorbei"],
+      ans: "durch",
+      exp: "<b>Sehr gut!</b> „Durch den Park“ = <b>durch + Akkusativ</b> (der Park → den Park).",
+      x: 725, y: 350
+    },
+    {
+      banner: "🏁 Letzter Schritt: Das Café (Ziel)",
+      cue: "📍 <b>Schritt 10:</b> Gleich da! Gegenüber vom <b>Supermarkt</b> ist das <b>Café</b>.",
+      q: "Und <span class='blank'>____</span> Supermarkt ist das Café.",
+      opts: ["durch", "bis zur", "gegenüber vom"],
+      ans: "gegenüber vom",
+      exp: "<b>Super! Ziel erreicht! 🎉</b> „Gegenüber vom Supermarkt“ = <b>gegenüber von + Dativ</b> (von + dem = vom).",
+      x: 725, y: 460
+    }
+  ];
+
+  let current = 0;
+  let score = 0;
+  let trailPoints = ["120,257"];
+  let answered = false;
+
+  function openModal() { document.getElementById("routeModal").style.display = "flex"; }
+  function closeModal() { document.getElementById("routeModal").style.display = "none"; }
+
+  function toggleLayout() {
+    document.getElementById("mainContainer").classList.toggle("split-row");
+  }
+
+  function toggleFullScreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  function renderStep() {
+    answered = false;
+    const s = steps[current];
+    document.getElementById("stepLabel").textContent = `Schritt ${current + 1} / ${steps.length}`;
+    document.getElementById("scoreLabel").textContent = `Punkte: ${score}`;
+    document.getElementById("routeBanner").textContent = s.banner;
+    document.getElementById("storyCue").innerHTML = s.cue;
+    document.getElementById("questionText").innerHTML = s.q;
+    document.getElementById("feedbackBox").style.display = "none";
+    document.getElementById("nextBtn").style.display = "none";
+
+    const container = document.getElementById("optionsContainer");
+    container.innerHTML = "";
+    s.opts.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "opt-btn";
+      btn.textContent = opt;
+      btn.addEventListener("click", () => checkAnswer(btn, opt));
+      container.appendChild(btn);
+    });
+  }
+
+  function checkAnswer(btn, choice) {
+    if (answered) return;
+    const s = steps[current];
+    const fb = document.getElementById("feedbackBox");
+
+    if (choice === s.ans) {
+      answered = true;
+      score += 10;
+      document.getElementById("scoreLabel").textContent = `Punkte: ${score}`;
+      btn.classList.add("correct");
+      document.querySelectorAll(".opt-btn").forEach(b => b.disabled = true);
+
+      const blanks = document.querySelectorAll(".blank");
+      if (s.ans.includes("...")) {
+        const parts = s.ans.split(" ... ");
+        if (blanks[0]) blanks[0].textContent = parts[0];
+        if (blanks[1]) blanks[1].textContent = parts[1];
+      } else {
+        if (blanks[0]) blanks[0].textContent = s.ans;
+      }
+
+      if (current === 6) {
+        trailPoints.push("725,132");
+      }
+      if (current === 7) {
+        trailPoints.push("725,265", "480,265");
+      }
+
+      document.getElementById("player").setAttribute("transform", `translate(${s.x}, ${s.y})`);
+      trailPoints.push(`${s.x},${s.y}`);
+      document.getElementById("trailLine").setAttribute("points", trailPoints.join(" "));
+
+      fb.className = "feedback-box ok";
+      fb.innerHTML = s.exp;
+      fb.style.display = "block";
+
+      const nextBtn = document.getElementById("nextBtn");
+      nextBtn.textContent = current === steps.length - 1 ? "🔄 Noch einmal spielen" : "Weiter ➡️";
+      nextBtn.style.display = "block";
+    } else {
+      btn.classList.add("wrong");
+      btn.disabled = true;
+      fb.className = "feedback-box err";
+      fb.innerHTML = "<b>Noch einmal!</b> Schau rechts auf <b>📌 PRÄPOSITIONEN</b>.";
+      fb.style.display = "block";
+    }
+  }
+
+  function nextStep() {
+    if (current < steps.length - 1) {
+      current++;
+      renderStep();
+    } else {
+      current = 0;
+      score = 0;
+      trailPoints = ["120,257"];
+      document.getElementById("player").setAttribute("transform", "translate(120, 257)");
+      document.getElementById("trailLine").setAttribute("points", "120,257");
+      renderStep();
+    }
+  }
+
+  document.getElementById("layoutBtn").addEventListener("click", toggleLayout);
+  document.getElementById("routeBtn").addEventListener("click", openModal);
+  document.getElementById("fsBtn").addEventListener("click", toggleFullScreen);
+  document.getElementById("startBtn").addEventListener("click", closeModal);
+  document.getElementById("nextBtn").addEventListener("click", nextStep);
+
+  renderStep();
+</script>
+</body>
+</html>
